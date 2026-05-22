@@ -59,6 +59,13 @@ return new class extends Migration
             $table->integer('created_by')->nullable(true);
             $table->integer('updated_by')->nullable(true);
             $table->integer('deleted_by')->nullable(true);
+            $table->string('otp_code')->nullable();
+            $table->string('otp_sent_at')->nullable();
+            $table->string('otp_expires_at')->nullable();
+            $table->string('otp_attempts')->nullable();
+            $table->string('otp_resend_count')->nullable();
+            $table->string('otp_locked_until')->nullable();
+            $table->string('otp_verified_at')->nullable();
         });
     }
 

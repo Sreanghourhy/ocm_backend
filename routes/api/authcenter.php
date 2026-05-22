@@ -38,6 +38,11 @@ Route::group([
 
         });
     });
+        Route::prefix('password/forgot/telegram')->group(function () {
+        Route::put('/send', [TelegramPasswordController::class, 'sendOtp']);
+        Route::put('/verify', [TelegramPasswordController::class, 'verifyOtp']);
+        Route::put('/reset', [TelegramPasswordController::class, 'resetPassword']);
+    });
 
     /** USER/ACCOUNT SECTION */
     Route::group([
