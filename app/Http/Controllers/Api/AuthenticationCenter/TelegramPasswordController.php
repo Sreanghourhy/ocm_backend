@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class TelegramPasswordController extends Controller
@@ -17,11 +18,12 @@ class TelegramPasswordController extends Controller
             'telegram_user_id' => 'required|string',
         ]);
 
-        $user = User::where('telegram_user_id', $request->telegram_user_id)->first();
+        $identifier = trim($request->telegram_user_id);
+        $user = $this->resolveUserFromIdentifier($identifier);
 
         if (!$user) {
             return response()->json([
-                'message' => 'Telegram account not found.'
+                'message' => 'Account not found.'
             ], 404);
         }
 
@@ -41,13 +43,20 @@ class TelegramPasswordController extends Controller
             'otp_verified_at' => null,
         ]);
 
-        $this->sendTelegramMessage(
+        $sent = $this->sendTelegramMessage(
             $user->telegram_user_id,
             "Your OTP code is: {$otp}\nThis code expires in 5 minutes."
         );
 
+        if (!$sent) {
+            return response()->json([
+                'message' => 'Unable to send OTP to Telegram.'
+            ], 502);
+        }
+
         return response()->json([
-            'message' => 'OTP sent to Telegram successfully.'
+            'message' => 'OTP sent to Telegram successfully.',
+            'telegram_user_id' => $user->telegram_user_id,
         ]);
     }
 
@@ -58,7 +67,7 @@ class TelegramPasswordController extends Controller
             'otp' => 'required|string',
         ]);
 
-        $user = User::where('telegram_user_id', $request->telegram_user_id)->first();
+        $user = $this->resolveUserFromIdentifier(trim($request->telegram_user_id));
 
         if (!$user) {
             return response()->json(['message' => 'User not found.'], 404);
@@ -128,13 +137,38 @@ class TelegramPasswordController extends Controller
         ]);
     }
 
-    private function sendTelegramMessage($chatId, $message)
+    private function resolveUserFromIdentifier(string $identifier): ?User
+    {
+        return User::query()
+            ->where('telegram_user_id', $identifier)
+            ->orWhere('telegram_user_username', $identifier)
+            ->first();
+    }
+
+    private function sendTelegramMessage($chatId, $message): bool
     {
         $botToken = env('TELEGRAM_BOT_TOKEN');
 
-        Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", [
+        if (empty($botToken)) {
+            Log::error('TELEGRAM_BOT_TOKEN is not configured.');
+            return false;
+        }
+
+        $response = Http::timeout(10)->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
             'chat_id' => $chatId,
             'text' => $message,
         ]);
+
+        if ($response->failed()) {
+            Log::error('Failed to send Telegram OTP message.', [
+                'chat_id' => $chatId,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+
+            return false;
+        }
+
+        return true;
     }
 }

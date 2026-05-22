@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\AuthenticationCenter\UserController;
 use App\Http\Controllers\Api\AuthenticationCenter\PeopleController;
 use App\Http\Controllers\Api\AuthenticationCenter\RoleController;
 use App\Http\Controllers\Api\AuthenticationCenter\ProfileController;
+use App\Http\Controllers\Api\AuthenticationCenter\TelegramPasswordController;
 
 Route::group([
     'prefix' => 'authcenter' ,
