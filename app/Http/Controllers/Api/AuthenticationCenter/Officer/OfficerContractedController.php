@@ -680,11 +680,15 @@ class OfficerContractedController extends Controller
             ? \App\Models\People\People::where( $peopleWhereConditions )->first()
             : null;
 
-        if( $people != null && $people->officer != null ){
+        $existingOfficer = $people != null
+            ? $people->latestOfficerByType($request->additional_officer_type ?? null)
+            : null;
+
+        if( $existingOfficer != null ){
 
             // អ្នកប្រើប្រាស់បានចុះឈ្មោះរួចរាល់ហើយ
             return response([
-                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $people->officer != null ? $people->officer->code : '' ) , $people->lastname , $people->firstname ] )
+                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $existingOfficer->code ?? '' ) , $people->lastname , $people->firstname ] )
                 ],
                 500
             );

@@ -49,6 +49,15 @@ class People extends Model
   public function officers(){
     return $this->hasMany( \App\Models\Officer\Officer::class , 'people_id' , 'id' );
   }
+  public function latestOfficerByType($additionalOfficerType = null){
+    $query = $this->officers()->orderByDesc('id');
+
+    if( is_string($additionalOfficerType) && strlen(trim($additionalOfficerType)) > 0 ){
+      $query->where('additional_officer_type', trim($additionalOfficerType));
+    }
+
+    return $query->first();
+  }
   public function users(){
     return $this->hasMany( \App\Models\User::class , 'people_id' , 'id' );
   }

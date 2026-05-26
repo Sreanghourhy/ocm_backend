@@ -436,7 +436,7 @@ class OfficerController extends Controller
             ]
         ]);
 
-        $builder = $crud->getListBuilder()->whereNull('deleted_at');
+        $builder = $crud->getListBuilder()->whereNull('deleted_at')->whereHas('people');
 
         if( !empty( $searchResults ) ){
             $builder->orWhereIn('people_id', $searchResults);
@@ -1186,13 +1186,21 @@ class OfficerController extends Controller
         $people = \App\Models\People\People::where( $peopleWhereConditions )->first();
 
         if( $people != null ){
-            $people->officer;
+            $existingOfficer = $people->latestOfficerByType($request->additional_officer_type ?? null);
+            if( $existingOfficer == null ){
+                $existingOfficer = $people->officers()->orderByDesc('id')->first();
+            }
+
+            if( $existingOfficer == null ){
+                // Keep create flow when the matched people record has no officer yet.
+            } else {
             // អ្នកប្រើប្រាស់បានចុះឈ្មោះរួចរាល់ហើយ
             return response([
-                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $people->officer != null ? $people->officer->code : '' ) , $people->lastname , $people->firstname ] )
+                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $existingOfficer->code ?? '' ) , $people->lastname , $people->firstname ] )
                 ],
                 500
             );
+            }
         }
 
         $user = \Auth::user == null ? null : \Auth::user ;

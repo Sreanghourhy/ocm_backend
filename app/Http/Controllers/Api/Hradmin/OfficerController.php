@@ -354,7 +354,7 @@ class OfficerController extends Controller
             ]
         ]);
 
-        $builder = $crud->getListBuilder()->whereNull('deleted_at');
+        $builder = $crud->getListBuilder()->whereNull('deleted_at')->whereHas('people');
         // $builder->doesntHave('jobs');
         // $builder->whereHas('jobs');
 
@@ -550,11 +550,15 @@ class OfficerController extends Controller
         if( strlen( $request->email ) > 0 ) $peopleWhereConditions['mobile_phone'] = $request->email ;
         $people = \App\Models\People\People::where( $peopleWhereConditions )->first();
 
-        if( $people != null && $people->officer != null ){
+        $existingOfficer = $people != null
+            ? $people->latestOfficerByType($request->additional_officer_type ?? null)
+            : null;
+
+        if( $existingOfficer != null ){
             
             // អ្នកប្រើប្រាស់បានចុះឈ្មោះរួចរាល់ហើយ
             return response([
-                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $people->officer != null ? $people->officer->code : '' ) , $people->lastname , $people->firstname ] )
+                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $existingOfficer->code ?? '' ) , $people->lastname , $people->firstname ] )
                 ],
                 500
             );
@@ -791,10 +795,14 @@ class OfficerController extends Controller
         if( strlen( $request->email ) > 0 ) $peopleWhereConditions['mobile_phone'] = $request->email ;
         $people = \App\Models\People\People::where( $peopleWhereConditions )->first();
 
-        if( $people != null && $people->officer != null ){
+        $existingOfficer = $people != null
+            ? $people->latestOfficerByType($request->additional_officer_type ?? null)
+            : null;
+
+        if( $existingOfficer != null ){
             // អ្នកប្រើប្រាស់បានចុះឈ្មោះរួចរាល់ហើយ
             return response([
-                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $people->officer != null ? $people->officer->code : '' ) , $people->lastname , $people->firstname ] )
+                    'message' => 'អ្នកកំពុងព្យាយាមបញ្ចូលព័ត៌មានដែលមានរួចហើយ ' . implode( " , " , [ ( $existingOfficer->code ?? '' ) , $people->lastname , $people->firstname ] )
                 ],
                 500
             );
