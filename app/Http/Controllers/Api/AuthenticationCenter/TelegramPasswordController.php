@@ -15,10 +15,18 @@ class TelegramPasswordController extends Controller
     public function sendOtp(Request $request)
     {
         $request->validate([
-            'telegram_user_id' => 'required|string',
+            'telegram_user_id' => 'nullable|string',
+            'phone_number' => 'nullable|string',
         ]);
 
-        $identifier = trim($request->telegram_user_id);
+        $identifier = $this->resolveIdentifierFromRequest($request);
+
+        if (!$identifier) {
+            return response()->json([
+                'message' => 'Phone number is required.'
+            ], 422);
+        }
+
         $user = $this->resolveUserFromIdentifier($identifier);
 
         if (!$user) {
@@ -56,18 +64,25 @@ class TelegramPasswordController extends Controller
 
         return response()->json([
             'message' => 'OTP sent to Telegram successfully.',
-            'telegram_user_id' => $user->telegram_user_id,
+            'phone_number' => $user->phone,
         ]);
     }
 
     public function verifyOtp(Request $request)
     {
         $request->validate([
-            'telegram_user_id' => 'required|string',
+            'telegram_user_id' => 'nullable|string',
+            'phone_number' => 'nullable|string',
             'otp' => 'required|string',
         ]);
 
-        $user = $this->resolveUserFromIdentifier(trim($request->telegram_user_id));
+        $identifier = $this->resolveIdentifierFromRequest($request);
+
+        if (!$identifier) {
+            return response()->json(['message' => 'Phone number is required.'], 422);
+        }
+
+        $user = $this->resolveUserFromIdentifier($identifier);
 
         if (!$user) {
             return response()->json(['message' => 'User not found.'], 404);
@@ -142,7 +157,21 @@ class TelegramPasswordController extends Controller
         return User::query()
             ->where('telegram_user_id', $identifier)
             ->orWhere('telegram_user_username', $identifier)
+            ->orWhere('phone', $identifier)
             ->first();
+    }
+
+    private function resolveIdentifierFromRequest(Request $request): ?string
+    {
+        $identifier = $request->phone_number ?? $request->telegram_user_id;
+
+        if ($identifier === null) {
+            return null;
+        }
+
+        $identifier = trim((string) $identifier);
+
+        return strlen($identifier) > 0 ? $identifier : null;
     }
 
     private function sendTelegramMessage($chatId, $message): bool

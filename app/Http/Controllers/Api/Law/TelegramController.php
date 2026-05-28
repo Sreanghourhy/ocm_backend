@@ -15,6 +15,18 @@ use Illuminate\Support\Facades\Auth;
 
 class TelegramController extends Controller
 {
+    private function resolvePhone(Request $request): ?string
+    {
+        $phone = $request->phone ?? $request->phone_number ?? $request->telegram_user_phone;
+
+        if ($phone === null) {
+            return null;
+        }
+
+        $phone = trim((string) $phone);
+
+        return strlen($phone) > 0 ? $phone : null;
+    }
 
     public function updateOrCreate(Request $request){
         // User Data
@@ -100,9 +112,10 @@ class TelegramController extends Controller
             }
         }
 
+        $phone = $this->resolvePhone($request);
+
         if( $user != null ){
-            $user
-            ->update([
+            $payload = [
                 'telegram_user_id' => $request->id ,
                 'telegram_user_lastname' => $request->lastname ,
                 'telegram_user_firstname' => $request->firstname ,
@@ -110,7 +123,14 @@ class TelegramController extends Controller
                 'telegram_user_picture' => $request->photo_url ,
                 'telegram_user_hash' => $request->hash , 
                 'telegram_user_auth_date' => $request->auth_date ,
-            ]);
+            ];
+
+            if( $phone !== null ){
+                $payload['phone'] = $phone;
+            }
+
+            $user
+            ->update($payload);
             if( strlen(trim($user->email)) <= 0 || $user->email == null ){
                 $user->update(['email' => $email ]);
             }
@@ -125,6 +145,7 @@ class TelegramController extends Controller
                 'name' => $request->last_name . ' ' . $request->first_name,
                 'password' => bcrypt('1234567890!@#$%^&*()'),
                 'active' => 1,
+                'phone' => $phone ,
                 'telegram_user_id' => $request->id ,
                 'telegram_user_lastname' => $request->last_name ,
                 'telegram_user_firstname' => $request->first_name ,
